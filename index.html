@@ -85,7 +85,7 @@ details summary{cursor:pointer;color:var(--brand);font-weight:600;padding:6px 0}
 </head>
 <body>
 <header>
-  <div><h1>HandiTrack</h1><small id="sub">GNGE handicaps</small></div>
+  <div><h1>HandiTrack</h1><small id="sub">Handicaps</small></div>
   <button id="refresh" aria-label="Refresh" style="background:none;border:0;color:#fff;font-size:20px">⟳</button>
 </header>
 
@@ -94,14 +94,8 @@ details summary{cursor:pointer;color:var(--brand);font-weight:600;padding:6px 0}
 
   <!-- BOARD -->
   <section id="v-board" class="view">
-    <div class="seg" id="boardSeg">
-      <button data-v="field" class="on">GNGE field</button>
-      <button data-v="active">Everyone active</button>
-    </div>
-    <div class="card"><h2 id="boardTitle">Handicap index</h2><div id="board"></div>
+    <div class="card"><h2 id="boardTitle">Everyone, by handicap index</h2><div id="board"></div>
       <p class="note">Change is versus a year ago. Tap a name for details.</p></div>
-    <div class="card" id="strokesCard"><h2>GNGE strokes</h2><div id="strokes"></div>
-      <p class="note" id="strokesNote"></p></div>
   </section>
 
   <!-- GOLFER -->
@@ -174,15 +168,13 @@ const CONFIG = {
   entries: { golfer:'', date:'', course:'', holes:'', score:'', adjusted:'', rating:'', slope:'', comments:'' },
   // Names exactly as the form's Golfer dropdown lists them.
   formGolfers: ['Andy Kalweit','Brady Daggett','Brian Gibson','Chris Dahl','Jeff Gianforte','Justin Tveit','Kyle Nees','Matt Ritz','Lee Adamic','Robb Reimer','Seth Daggett','Shawn Mullery'],
-  gngeField: ['Shawn Mullery','Robb Reimer','Seth Daggett','Chris Dahl','Brady Daggett','Matt Ritz','Lee Adamic','Kyle Nees'],
-  // Current GNGE courses (Brainerd) used for strokes, and every course that counts as GNGE for the filter.
+  // Courses that count as GNGE for the golfer view's course filter.
   gngeTrip: [
     { name: "Deacon's Lodge", test: c => /deacon/i.test(c) },
     { name: "Cragun's Legacy", test: c => /cragun/i.test(c) && !/dutch/i.test(c) },
     { name: "The Classic", test: c => /classic|madden/i.test(c) },
   ],
   gngeOld: c => /^(wilderness|legend|quarry)$/i.test(c.trim()),
-  activeMonths: 24,
 };
 
 // ===== CORE START (pure logic, also used by the tests) =====
@@ -256,8 +248,8 @@ function fmt(x){ return x==null?'–':(Math.round(x*10)/10).toFixed(1); }
 
 // ===== APP =====
 const $=s=>document.querySelector(s);
-const S = { rounds:[], byGolfer:new Map(), boardMode:'field', courseMode:'all', golfer:null };
-try{ S.golfer=localStorage.getItem('ht.golfer'); S.boardMode=localStorage.getItem('ht.board')||'field'; }catch(e){}
+const S = { rounds:[], byGolfer:new Map(), courseMode:'all', golfer:null };
+try{ S.golfer=localStorage.getItem('ht.golfer'); }catch(e){}
 const save=(k,v)=>{ try{localStorage.setItem(k,v);}catch(e){} };
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const dstr=d=>d?`${d.getMonth()+1}/${d.getDate()}/${String(d.getFullYear()).slice(2)}`:'';
@@ -283,55 +275,24 @@ async function load(){
 
 function golferRounds(name, gngeOnly){ const r=S.byGolfer.get(name)||[]; return gngeOnly? r.filter(x=>isGnge(x.course)) : r; }
 
-function activeGolfers(){
-  const cut=new Date(); cut.setMonth(cut.getMonth()-CONFIG.activeMonths);
-  return [...S.byGolfer.keys()].filter(g=>S.byGolfer.get(g)[0].date>=cut);
-}
-
 function renderBoard(){
-  document.querySelectorAll('#boardSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.boardMode));
-  const names = S.boardMode==='field' ? CONFIG.gngeField.filter(g=>S.byGolfer.has(g)) : activeGolfers();
   const yearAgo=new Date(); yearAgo.setFullYear(yearAgo.getFullYear()-1);
-  const rows=names.map(g=>{ const r=S.byGolfer.get(g); const h=handicapFor(r); const prev=indexAsOf(r,yearAgo);
+  const rows=[...S.byGolfer.keys()].map(g=>{ const r=S.byGolfer.get(g); const h=handicapFor(r); const prev=indexAsOf(r,yearAgo);
     return { g, idx:h.index, delta: (h.index!=null&&prev!=null)? h.index-prev : null, last:r[0], n12:r.filter(x=>x.date>=yearAgo).length }; })
-    .sort((a,b)=>(a.idx??99)-(b.idx??99));
-  $('#boardTitle').textContent = S.boardMode==='field' ? 'GNGE field, handicap index' : `Everyone active (last ${CONFIG.activeMonths} months)`;
+    .sort((a,b)=>(a.idx??99)-(b.idx??99)||a.g.localeCompare(b.g));
   $('#board').innerHTML = rows.map((x,i)=>{
     const d=x.delta; const cls=d==null?'flat':d>0.05?'up':d<-0.05?'down':'flat';
     const dt=d==null?'':(d>0.05?'▲':d<-0.05?'▼':'▬')+(Math.abs(d)>=0.05?fmt(Math.abs(d)):'');
+    const cnt = x.n12 ? `${x.n12} round${x.n12===1?'':'s'} in the last 12 months` : 'No rounds in the last 12 months';
     return `<div class="row tap" data-g="${esc(x.g)}"><div class="rank">${i+1}</div>
-      <div class="name"><b>${esc(x.g)}</b><span>${x.n12} rounds this year · last ${dstr(x.last.date)} ${esc(x.last.course)}</span></div>
+      <div class="name"><b>${esc(x.g)}</b><span>${cnt} · last ${dstr(x.last.date)} ${esc(x.last.course)}</span></div>
       <div class="delta ${cls}">${dt}</div><div class="idx">${fmt(x.idx)}</div></div>`; }).join('') || '<p class="note">No rounds yet.</p>';
   document.querySelectorAll('#board .row').forEach(el=>el.onclick=()=>{ S.golfer=el.dataset.g; save('ht.golfer',S.golfer); show('golfer'); });
-  renderStrokes(rows);
-}
-
-function tripSlopes(){
-  // For each current GNGE course, use the slope/rating most often entered in the most recent trip year.
-  return CONFIG.gngeTrip.map(t=>{
-    const rs=S.rounds.filter(r=>t.test(r.course)&&r.holes===18);
-    if(!rs.length) return { ...t, slope:null };
-    const yr=rs[0].date.getFullYear(); const counts={};
-    rs.filter(r=>r.date.getFullYear()===yr).forEach(r=>{ const k=r.slope+'|'+r.rating; counts[k]=(counts[k]||0)+1; });
-    const [slope,rating]=Object.entries(counts).sort((a,b)=>b[1]-a[1])[0][0].split('|').map(Number);
-    return { ...t, slope, rating, yr };
-  });
-}
-
-function renderStrokes(rows){
-  const card=$('#strokesCard');
-  if(S.boardMode!=='field'){ card.classList.add('hidden'); return; } card.classList.remove('hidden');
-  const cs=tripSlopes(); if(cs.some(c=>!c.slope)){ card.classList.add('hidden'); return; }
-  const data=rows.filter(x=>x.idx!=null).map(x=>{ const per=cs.map(c=>Math.round(x.idx*c.slope/113)); return { g:x.g, per, tot:per.reduce((a,b)=>a+b,0) }; });
-  const low=Math.min(...data.map(d=>d.tot));
-  $('#strokes').innerHTML = `<div style="overflow-x:auto"><table><tr><th>Golfer</th>${cs.map(c=>`<th>${esc(c.name.replace(/^The /,''))}</th>`).join('')}<th>Total</th><th>Gets</th></tr>${
-    data.sort((a,b)=>a.tot-b.tot).map(d=>`<tr><td>${esc(d.g.split(' ')[0])}</td>${d.per.map(p=>`<td>${p}</td>`).join('')}<td><b>${d.tot}</b></td><td>${d.tot-low}</td></tr>`).join('')}</table></div>`;
-  $('#strokesNote').textContent = `Course handicap = index × slope ÷ 113, per round. Slopes from the ${cs[0].yr} trip: ${cs.map(c=>c.name+' '+c.slope).join(', ')}.`;
 }
 
 function renderGolferPick(){
-  const names=[...S.byGolfer.keys()].sort((a,b)=>{ const fa=CONFIG.gngeField.includes(a), fb=CONFIG.gngeField.includes(b); return (fb-fa)||a.localeCompare(b); });
-  if(!S.golfer||!S.byGolfer.has(S.golfer)) S.golfer=names.find(n=>CONFIG.gngeField.includes(n))||names[0];
+  const names=[...S.byGolfer.keys()].sort((a,b)=>a.localeCompare(b));
+  if(!S.golfer||!S.byGolfer.has(S.golfer)) S.golfer=names[0];
   $('#golferPick').innerHTML=names.map(n=>`<option ${n===S.golfer?'selected':''}>${esc(n)}</option>`).join('');
 }
 
@@ -462,7 +423,6 @@ function show(v){
 function renderAll(){ renderBoard(); renderFeed(); renderGolfer(); renderAdd(); }
 
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.view));
-document.querySelectorAll('#boardSeg button').forEach(b=>b.onclick=()=>{ S.boardMode=b.dataset.v; save('ht.board',S.boardMode); renderBoard(); });
 document.querySelectorAll('#courseSeg button').forEach(b=>b.onclick=()=>{ S.courseMode=b.dataset.v; renderGolfer(); });
 $('#golferPick').onchange=e=>{ S.golfer=e.target.value; save('ht.golfer',S.golfer); renderGolfer(); };
 $('#fCourse').addEventListener('change',showTees); $('#fCourse').addEventListener('input',()=>{ if(courseFor($('#fCourse').value)) showTees(); updatePreview(); });
