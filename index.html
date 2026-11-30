@@ -165,7 +165,7 @@ const CONFIG = {
   // Google Form that already feeds the form tab.
   formAction: 'https://docs.google.com/forms/d/e/1FAIpQLScQvFOK7snt9cjGJonWQ1Sp6TLIHKrjnsl0FVyeZB-O4KVTnA/formResponse',
   // Entry ids from the form's "Get pre-filled link" (numbers only). Saving stays off until these are set.
-  entries: { golfer:'', date:'', course:'', holes:'', score:'', adjusted:'', rating:'', slope:'', comments:'' },
+  entries: { golfer:'914756079', date:'1753335031', course:'2036809403', holes:'716990736', score:'252627774', adjusted:'396914014', rating:'522712432', slope:'222006452', comments:'738648363' },
   // Names exactly as the form's Golfer dropdown lists them.
   formGolfers: ['Andy Kalweit','Brady Daggett','Brian Gibson','Chris Dahl','Jeff Gianforte','Justin Tveit','Kyle Nees','Matt Ritz','Lee Adamic','Robb Reimer','Seth Daggett','Shawn Mullery'],
   // Golfers left out of the app. Their rounds stay in the sheet.
@@ -256,13 +256,28 @@ const save=(k,v)=>{ try{localStorage.setItem(k,v);}catch(e){} };
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const dstr=d=>d?`${d.getMonth()+1}/${d.getDate()}/${String(d.getFullYear()).slice(2)}`:'';
 
+async function readSheet(){
+  const url=`https://docs.google.com/spreadsheets/d/${CONFIG.sheetId}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(CONFIG.sheetTab)}&tq=${encodeURIComponent('select A,B,C,D,E,F,G,H,I,J')}`;
+  for(const u of [url, CONFIG.publishedCsv].filter(Boolean)){
+    try{ const r=await fetch(u,{cache:'no-store'}); if(r.ok){ const t=await r.text(); if(!/^\s*</.test(t)) return t; } }catch(e){}
+  }
+  return null;
+}
+
+// After a save, look for the new row in the sheet so we can say for sure it landed.
+async function confirmSaved(r, since){
+  for(let i=0;i<4;i++){
+    await new Promise(res=>setTimeout(res, 3000));
+    const t=await readSheet(); if(!t) continue;
+    const hit=buildRounds(parseCsv(t)).some(x=>x.golfer===r.golfer && x.score===r.score && x.date.toDateString()===r.date.toDateString() && x.ts && x.ts>=since-5*60e3);
+    if(hit){ save('ht.cache',t); return true; }
+  }
+  return false;
+}
+
 async function load(){
   $('#status').className='msg'; $('#status').innerHTML='<span class="spin"></span> Loading scores…';
-  const url=`https://docs.google.com/spreadsheets/d/${CONFIG.sheetId}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(CONFIG.sheetTab)}&tq=${encodeURIComponent('select A,B,C,D,E,F,G,H,I,J')}`;
-  let text=null;
-  for(const u of [url, CONFIG.publishedCsv].filter(Boolean)){
-    try{ const r=await fetch(u,{cache:'no-store'}); if(r.ok){ const t=await r.text(); if(!/^\s*</.test(t)){ text=t; break; } } }catch(e){}
-  }
+  let text=await readSheet();
   if(!text){
     try{ text=localStorage.getItem('ht.cache'); }catch(e){}
     if(!text){ $('#status').className='msg err'; $('#status').textContent='Could not read the score sheet. It needs to be viewable by anyone with the link.'; return; }
@@ -406,8 +421,13 @@ async function submit(){
   if(r.comment) p.append('entry.'+e.comments, r.comment);
   const b=$('#submit'); b.disabled=true; b.textContent='Saving…';
   try{
+    const since=Date.now();
     await fetch(CONFIG.formAction,{method:'POST',mode:'no-cors',body:p});
-    m.className='msg'; m.textContent=`Saved ${r.golfer}'s ${r.score} at ${r.course}. It shows up for everyone within a minute.`;
+    m.className='msg'; m.textContent=`Sent ${r.golfer}'s ${r.score} at ${r.course}. Checking the sheet…`;
+    confirmSaved(r, since).then(ok=>{
+      if(ok){ m.className='msg'; m.textContent=`Saved ${r.golfer}'s ${r.score} at ${r.course}. It's in the sheet.`; }
+      else { m.className='msg err'; m.textContent=`Sent ${r.golfer}'s ${r.score}, but it hasn't shown up in the sheet yet. Check the Feed in a few minutes before entering it again.`; }
+    });
     const nr={...r, ts:new Date(), order:-1}; S.rounds.push(nr); S.rounds.sort(sortRecent);
     if(!S.byGolfer.has(r.golfer)) S.byGolfer.set(r.golfer,[]); S.byGolfer.get(r.golfer).push(nr); S.byGolfer.get(r.golfer).sort(sortRecent);
     S.golfer=r.golfer; save('ht.golfer',r.golfer);
