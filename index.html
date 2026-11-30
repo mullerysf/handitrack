@@ -168,6 +168,8 @@ const CONFIG = {
   entries: { golfer:'', date:'', course:'', holes:'', score:'', adjusted:'', rating:'', slope:'', comments:'' },
   // Names exactly as the form's Golfer dropdown lists them.
   formGolfers: ['Andy Kalweit','Brady Daggett','Brian Gibson','Chris Dahl','Jeff Gianforte','Justin Tveit','Kyle Nees','Matt Ritz','Lee Adamic','Robb Reimer','Seth Daggett','Shawn Mullery'],
+  // Golfers left out of the app. Their rounds stay in the sheet.
+  hidden: ['Todd Hagen','Jason Meemken','Matt Miros','Silas Mullery'],
   // Courses that count as GNGE for the golfer view's course filter.
   gngeTrip: [
     { name: "Deacon's Lodge", test: c => /deacon/i.test(c) },
@@ -266,7 +268,8 @@ async function load(){
     if(!text){ $('#status').className='msg err'; $('#status').textContent='Could not read the score sheet. It needs to be viewable by anyone with the link.'; return; }
     $('#status').textContent='Offline: showing the last scores this phone loaded.';
   } else { save('ht.cache',text); $('#status').classList.add('hidden'); }
-  S.rounds=buildRounds(parseCsv(text)).sort(sortRecent);
+  const hide=new Set(CONFIG.hidden.map(n=>n.toLowerCase()));
+  S.rounds=buildRounds(parseCsv(text)).filter(r=>!hide.has(r.golfer.toLowerCase())).sort(sortRecent);
   S.byGolfer=new Map();
   for(const r of S.rounds){ if(!S.byGolfer.has(r.golfer)) S.byGolfer.set(r.golfer,[]); S.byGolfer.get(r.golfer).push(r); }
   $('#sub').textContent=`${S.rounds.length.toLocaleString()} rounds · ${S.byGolfer.size} golfers`;
