@@ -274,12 +274,13 @@ async function readSheet(){
 }
 
 // After a save, look for the new row in the sheet so we can say for sure it landed.
-async function confirmSaved(r, since){
-  for(let i=0;i<4;i++){
+// Counts matching rows before and after, since the sheet's timestamps can be in another time zone.
+const sameRound=r=>x=>x.golfer===r.golfer && x.score===r.score && x.adj===r.adj && x.date.toDateString()===r.date.toDateString();
+async function confirmSaved(r, before){
+  for(let i=0;i<5;i++){
     await new Promise(res=>setTimeout(res, 3000));
     const t=await readSheet(); if(!t) continue;
-    const hit=buildRounds(parseCsv(t)).some(x=>x.golfer===r.golfer && x.score===r.score && x.date.toDateString()===r.date.toDateString() && x.ts && x.ts>=since-5*60e3);
-    if(hit){ save('ht.cache',t); return true; }
+    if(buildRounds(parseCsv(t)).filter(sameRound(r)).length>before){ save('ht.cache',t); return true; }
   }
   return false;
 }
@@ -430,10 +431,10 @@ async function submit(){
   if(r.comment) p.append('entry.'+e.comments, r.comment);
   const b=$('#submit'); b.disabled=true; b.textContent='Saving…';
   try{
-    const since=Date.now();
+    const before=S.rounds.filter(sameRound(r)).length;
     await fetch(CONFIG.formAction,{method:'POST',mode:'no-cors',body:p});
     m.className='msg'; m.textContent=`Sent ${r.golfer}'s ${r.score} at ${r.course}. Checking the sheet…`;
-    confirmSaved(r, since).then(ok=>{
+    confirmSaved(r, before).then(ok=>{
       if(ok){ m.className='msg'; m.textContent=`Saved ${r.golfer}'s ${r.score} at ${r.course}. It's in the sheet.`; }
       else { m.className='msg err'; m.textContent=`Sent ${r.golfer}'s ${r.score}, but it hasn't shown up in the sheet yet. Check the Feed in a few minutes before entering it again.`; }
     });
