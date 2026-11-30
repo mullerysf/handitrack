@@ -123,7 +123,7 @@ details summary{cursor:pointer;color:var(--brand);font-weight:600;padding:6px 0}
       <label for="fGolfer">Golfer</label><select id="fGolfer"></select>
       <div class="grid2">
         <div><label for="fDate">Date played</label><input id="fDate" type="date"></div>
-        <div><label for="fHoles">Holes</label><select id="fHoles"><option>18</option><option>9</option></select></div>
+        <div><label for="fHoles">Holes</label><select id="fHoles"><option>18</option><option>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option><option>16</option><option>17</option></select></div>
       </div>
       <label for="fCourse">Course</label>
       <input id="fCourse" list="courseList" autocomplete="off" placeholder="Start typing a course">
@@ -341,7 +341,7 @@ function renderGolfer(){
   const act=(i)=>{ const a=h.history[i]?.index, b=h.history[i+1]?.index; if(a==null||b==null) return ''; const d=a-b;
     return Math.abs(d)<0.05?'<span class="flat">▬</span>':`<span class="${d>0?'up':'down'}">${d>0?'▲':'▼'}${fmt(Math.abs(d))}</span>`; };
   $('#gTable').innerHTML = `<tr><th>Date</th><th style="text-align:left">Course</th><th>Score</th><th>Diff</th><th>Index</th></tr>` +
-    last.map((r,i)=>`<tr class="${h.used.has(r)?'used':''}"><td>${dstr(r.date)}</td><td class="c">${esc(r.course)}${r.holes!==18?' (9)':''}</td><td>${r.score}${r.adj!==r.score?`<span class="note">/${r.adj}</span>`:''}</td><td>${fmt(r.diff)}${h.used.has(r)?' <span class="badge">✓</span>':''}</td><td>${act(i)}</td></tr>`).join('');
+    last.map((r,i)=>`<tr class="${h.used.has(r)?'used':''}"><td>${dstr(r.date)}</td><td class="c">${esc(r.course)}${r.holes!==18?` (${r.holes})`:''}</td><td>${r.score}${r.adj!==r.score?`<span class="note">/${r.adj}</span>`:''}</td><td>${fmt(r.diff)}${h.used.has(r)?' <span class="badge">✓</span>':''}</td><td>${act(i)}</td></tr>`).join('');
   const older=rs.slice(20);
   $('#olderSum').textContent=`Older rounds (${older.length})`;
   $('#gOlder').innerHTML = `<tr><th>Date</th><th style="text-align:left">Course</th><th>Score</th><th>Diff</th></tr>` +
@@ -361,7 +361,7 @@ function drawChart(hist){
 
 function renderFeed(){
   $('#feed').innerHTML=S.rounds.slice(0,25).map(r=>`<div class="item"><div class="top"><b>${esc(r.golfer)}</b><span class="sub">${dstr(r.date)}</span></div>
-    <div class="sub">${esc(r.course)}${r.holes!==18?' (9 holes)':''} · ${r.score}${r.adj!==r.score?` (adj ${r.adj})`:''} · diff ${fmt(r.diff)}</div>
+    <div class="sub">${esc(r.course)}${r.holes!==18?` (${r.holes} holes)`:''} · ${r.score}${r.adj!==r.score?` (adj ${r.adj})`:''} · diff ${fmt(r.diff)}</div>
     ${r.comment?`<q>${esc(r.comment)}</q>`:''}</div>`).join('');
 }
 
