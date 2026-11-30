@@ -205,7 +205,16 @@ function parseDate(s){
   return null;
 }
 
-function cleanCourse(s){ return String(s||'').replace(/\s+/g,' ').trim(); }
+const COURSE_NAMES = {"Wilderness": ["The Wilderness", "Wildnerness"], "Legend": ["The Legend"], "Quarry": ["The Quarry"], "Deacon's Lodge": ["Deacons Lodge"], "The Classic at Madden's": ["The Classic", "Classic at Madden's"], "Cragun's Legacy Lehman": ["Cragun's Lehman 18"], "Castlewood Golf Course": ["Castlewoord Golf Course"], "Jacaranda West CC": ["Jacaranda West"], "Minnesota National": ["MN National"], "Baker National": ["Baker National GC"], "Warroad Estates": ["Warroad Estates GC", "Warroad Estates Golf Course"], "Victory Links": ["Victory Links GC"], "Tanners Brook": ["Tanners Brook GC", "Tanner Brook GC", "Tanner Brook", "Tanners Brook Golf Club"], "Hazeltine National": ["Hazeltine", "Hazeltine National GC"], "Bearpath": ["Bearpath private club"], "Kierland Golf Club": ["Kierland"], "Wild Dunes Harbor Course": ["Harbor Course at Wild Dunes"], "Wild Dunes Links Course": ["Links Course at Wild Dunes"], "Blackwolf Run Meadow Valleys": ["Meadow Valleys - Blackwolf Run GC"], "Big Fish": ["Big Fish Golf Course", "Big Fish Golf Club"], "Highland National": ["Highland National GC", "Highland National Golf Course"], "Bluff Creek": ["Bluff Creek Golf Course"], "The Wilds": ["Wilds", "The Wilds Golf Club"], "Braemar": ["Braemar Golf Course"], "Rush Creek": ["Rush Creek Golf Course"], "Pioneer Creek": ["Pioneer Creek GC"], "Chomonix": ["Chomonix GC", "Chomonix Golf Course"], "Fountain Valley": ["Fountain Valley Golf Club"], "Phalen Park": ["Phalen Park Course"], "The Refuge": ["Refuge", "The Refuge Golf Club", "The Refuge Golf Course"], "Twin Pines": ["Twin Pines GC", "Twin Pines Golf Course"], "Brookview": ["Brookview GC"], "Pine Valley": ["Pine Valley GC"], "Bemidji Town & Country Club": ["Bemidji Town & Country"], "Crystal Lake": ["Crystal Lake Golf Club", "Crystal Lake G.C."], "Green Haven": ["Green Haven GC"], "Edinburgh USA": ["Edinburgh"], "Stonebrooke": ["Stonebrook", "Stonebrooke Golf Club"], "StoneRidge": ["Stone Ridge"], "Mill Run": ["Mill Run GC"], "Links at Northfork": ["The Links at Northfork"], "Cumberland Golf Club": ["Cumberland Golf Course"], "Brackett's Crossing": ["Brackett's Crossing CC"], "White Bear Yacht Club": ["White Bear Golf & Yacht Club"], "Oak Glen": ["Oak Glen Country Club"], "Hillcrest Golf Club": ["Hillcrest"], "Pine Ridge": ["Pine Ridge Golf Course"], "White Eagle": ["White Eagle Golf Club"], "Bunker Hills": ["Bunker Hills GC"], "Columbia": ["Columbia GC"], "Meadows at Mystic Lake": ["The Meadows at Mystic Lake", "Meadows at Mystic"], "Veenker Memorial": ["Veenker Memmorial"], "Territory Golf Club": ["Terrotory Golf Club"], "Harborside Starboard Course": ["Harborside - Starboard Course"], "Majestic Oaks Executive": ["Majestic Oaks - Executive"]};
+const courseKey=s=>String(s||'').toLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z0-9]/g,'');
+const COURSE_ALIAS=(()=>{ const m={}; for(const [canon,vs] of Object.entries(COURSE_NAMES)){ m[courseKey(canon)]=canon; vs.forEach(v=>m[courseKey(v)]=canon); } return m; })();
+function cleanCourse(s){ const c=String(s||'').replace(/\s+/g,' ').trim(); return COURSE_ALIAS[courseKey(c)]||c; }
+// Spellings that differ only by case, spaces or punctuation show as the most-used one.
+function tidyCourses(rounds){
+  const counts={}; rounds.forEach(r=>{ const k=courseKey(r.course); (counts[k]=counts[k]||{})[r.course]=(counts[k][r.course]||0)+1; });
+  const best={}; for(const k in counts) best[k]=COURSE_ALIAS[k]||Object.entries(counts[k]).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0][0];
+  rounds.forEach(r=>r.course=best[courseKey(r.course)]||r.course); return rounds;
+}
 
 // Rows: [Timestamp, Golfer, Date Played, Course, Holes, Score, Adjusted, Rating, Slope, Comments]
 function buildRounds(rows){
@@ -219,7 +228,7 @@ function buildRounds(rows){
     out.push({ golfer, date, ts: parseDate(r[0]), course: cleanCourse(r[3]), holes, score: score||adj, adj, rating, slope,
       comment: String(r[9]||'').trim(), diff: (adj - rating*k)*113/(slope*k), order:i });
   });
-  return out;
+  return tidyCourses(out);
 }
 
 function sortRecent(a,b){ return (b.date-a.date) || ((b.ts||0)-(a.ts||0)) || (a.order-b.order); }
