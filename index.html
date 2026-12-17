@@ -30,6 +30,9 @@ nav button svg{width:22px;height:22px}
 nav button.on{color:var(--brand)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 12px}
 .card h2{font-size:15px;margin:0 0 10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+a.wkpick{display:block;text-decoration:none;color:var(--ink);border-left:4px solid var(--accent)}
+a.wkpick b{display:block;font-size:16px}
+a.wkpick span{display:block;font-size:13px;color:var(--muted);margin-top:2px}
 .seg{display:flex;background:var(--chip);border-radius:10px;padding:3px;margin:0 0 12px}
 .seg button{flex:1;border:0;background:none;padding:7px 4px;border-radius:8px;color:var(--muted);font-size:14px}
 .seg button.on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
@@ -101,6 +104,7 @@ details summary{cursor:pointer;color:var(--brand);font-weight:600;padding:6px 0}
 
   <!-- BOARD -->
   <section id="v-board" class="view">
+    <a class="card wkpick" href="https://mullerysf.github.io/gnge-weekend/"><b>Pick the GNGE 2027 weekend</b><span>See which summer weekends work for everyone ›</span></a>
     <div class="card"><h2 id="boardTitle">Everyone, by handicap index</h2><div id="board"></div>
       <p class="note">Change is versus a year ago. Tap a name for details.</p></div>
   </section>
