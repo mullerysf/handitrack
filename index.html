@@ -523,6 +523,7 @@ async function renderForum(){
   renderPosts(POSTS);
   const got=await readForum(); if(got){ POSTS=got; renderPosts(POSTS); }
 }
+const norm=t=>String(t).replace(/\s+/g,' ').trim();
 async function postComment(){
   const name=$('#pName').value, text=$('#pText').value.trim(), m=$('#forumMsg');
   if(!forumReady()) return;
@@ -531,9 +532,13 @@ async function postComment(){
   const b=$('#postBtn'); b.disabled=true; b.textContent='Posting…';
   try{
     await fetch(CONFIG.forum.formAction,{method:'POST',mode:'no-cors',body:p});
-    POSTS=[{ts:new Date(),name,text},...POSTS]; renderPosts(POSTS);
-    $('#pText').value=''; m.className='msg'; m.textContent='Posted.';
     S.golfer=name; save('ht.golfer',name);
+    m.className='msg'; m.textContent='Checking it saved…';
+    // no-cors hides Google's answer, so read the forum tab back to confirm.
+    let got=null;
+    for(let i=0;i<3&&!(got&&got.some(x=>norm(x.name)===norm(name)&&norm(x.text)===norm(text)));i++){ await new Promise(r=>setTimeout(r,2500)); got=await readForum(); }
+    if(got&&got.some(x=>norm(x.name)===norm(name)&&norm(x.text)===norm(text))){ POSTS=got; renderPosts(POSTS); $('#pText').value=''; m.className='msg'; m.textContent='Posted.'; }
+    else { m.className='msg err'; m.textContent="Your comment didn't show up in the forum, so it may not have saved. Your text is still in the box; try again later."; }
   }catch(err){ m.className='msg err'; m.textContent='Could not reach Google Forms. Check your connection and try again.'; }
   b.disabled=false; b.textContent='Post';
 }
