@@ -77,6 +77,13 @@ label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
 .msg.err{background:#fde8e8;color:#7f1d1d}
 @media (prefers-color-scheme: dark){ .msg.err{background:#3b1414;color:#fecaca} }
 .chart{width:100%;height:150px;display:block}
+.rules{margin:0;padding-left:24px}
+.rules li{padding:6px 0;border-top:1px solid var(--line)}
+.rules li:first-child{border-top:0}
+.post{padding:10px 0;border-top:1px solid var(--line)}
+.post:first-child{border-top:0}
+.post .top{display:flex;justify-content:space-between;gap:8px}
+.post p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .hidden{display:none}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:s 1s linear infinite;vertical-align:-2px}
 @keyframes s{to{transform:rotate(360deg)}}
@@ -142,6 +149,45 @@ details summary{cursor:pointer;color:var(--brand);font-weight:600;padding:6px 0}
     </div>
   </section>
 
+  <!-- RULES -->
+  <section id="v-rules" class="view hidden">
+    <div class="card"><h2>GNGE Rules and Regulations</h2>
+      <ol class="rules">
+        <li>Golf balls must be approved in the USGA bylaws. Any use of an "illegal" ball will result in immediate disqualification from competition.</li>
+        <li>Automatic elder Drake if you win and show up the next year to defend.</li>
+        <li>Five consecutive years without win becomes an elder Drake.</li>
+        <li>Original elders (Founding Fathers) will never lose their eldership.</li>
+        <li>Three consecutive years absence or unanimous voted out you lose eldership.</li>
+        <li>The non founding fathers that are elders will me known as a Drake.</li>
+        <li>No attorneys.</li>
+        <li>Final handicaps will be set the night before the tournament.</li>
+        <li>FF must wear the Burgundy jacket.</li>
+        <li>Drakes must wear the Drake sweater vest.</li>
+        <li>Three rounds to be in GNGE. Giant's Ridge, Wilderness.</li>
+        <li>Sunday morning round at the Wilderness to make up any rained out rounds.</li>
+        <li>After 2 am open season drunk calling. No unnecessary wife/girlfriend calls.</li>
+        <li>1 stroke penalty for phone ringing during play.</li>
+        <li>In case of a tie after 3 rounds of play, sudden death match play, starting on hole #1, must be played to determine the champion.</li>
+        <li>First round groupings will be determined by picking names out of a hat. Second and third round groupings will be determined by the leaderboard.</li>
+        <li>A minimum of 1 poker game will now be mandatory in order to reclaim some of the lost Zeptember spirit of years past.</li>
+        <li>The GNGE Handicap Calculator will be used as a guide to set the final handicaps. Final handicaps will be set the night before the first round. Potential GNGE participants must use the Handicap Calculator to track all 2011 golf rounds in order to get the most accurate view of where each person stands come the GNGE. Each participant must log a minimum of 3 rounds between 3/5/2011 and the day before the tournament commences in order to be eligible to compete for the elusive Vermilion Cup. Special circumstances such as, but not limited to, an injury which prevents someone from logging 3 rounds will be handled on a case by case basis by the Elders. While 3 rounds is the minimum to be logged per golfer, all rounds golfed must be logged. Not logging a round will be looked upon very poorly within the circle of trust and could result in possible sanctions. The same can be said for not logging your score accurately or not using the Equitable Stroke Control limits. Proper Equitable Stroke Control usage is necessary in order to accurately gauge each golfers true ability and prowess. Equitable Stroke Control (ESC) is simply adjusting really bad holes to a more reasonable score so a bad hole here or there doesn't throw off your handicap. Remember, a handicap tries to predict your potential best round, not your average round. All you have to do is enter your score, adjusted score, and some course information into the Handicap Tracker (handitrack.weebly.com). I recommend saving/bookmarking this link to your computer browser and your smart-phone so you can easily log your scores. Feel free to ask me any questions you might have regarding this tool. It was built using the official USGA Handicap formula which I can provide if you are interested.</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- FORUM -->
+  <section id="v-forum" class="view hidden">
+    <div id="forumMsg" class="msg hidden"></div>
+    <div class="card">
+      <h2>Post a comment</h2>
+      <label for="pName">Name</label><select id="pName"></select>
+      <label for="pText">Comment</label><textarea id="pText" placeholder="Trash talk, rule disputes, tee times…"></textarea>
+      <button class="btn" id="postBtn">Post</button>
+      <p class="note hidden" id="forumOff">Posting switches on once the forum's Google Form is connected.</p>
+    </div>
+    <div class="card"><h2>Forum</h2><div id="posts"><p class="note">No posts yet.</p></div></div>
+  </section>
+
   <!-- FEED -->
   <section id="v-feed" class="view hidden">
     <div class="card feed"><h2>25 most recent rounds</h2><div id="feed"></div></div>
@@ -153,6 +199,8 @@ details summary{cursor:pointer;color:var(--brand);font-weight:600;padding:6px 0}
   <button data-view="golfer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Golfer</button>
   <button data-view="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Add</button>
   <button data-view="feed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Feed</button>
+  <button data-view="rules"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h4"/></svg>Rules</button>
+  <button data-view="forum"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/></svg>Forum</button>
 </nav>
 
 <script>
@@ -177,6 +225,9 @@ const CONFIG = {
     { name: "The Classic", test: c => /classic|madden/i.test(c) },
   ],
   gngeOld: c => /^(wilderness|legend|quarry)$/i.test(c.trim()),
+  // Forum: a second Google Form (Name, Comment) whose responses go to a tab of the same sheet.
+  // Posting stays off until formAction and both entry ids are set.
+  forum: { sheetTab: '', formAction: '', entries: { name:'', comment:'' } },
 };
 
 // ===== CORE START (pure logic, also used by the tests) =====
@@ -446,11 +497,52 @@ async function submit(){
   b.disabled=false; b.textContent='Save round'; window.scrollTo(0,0);
 }
 
+// ----- Forum -----
+const forumReady=()=>!!(CONFIG.forum.formAction && CONFIG.forum.sheetTab && /^\d+$/.test(CONFIG.forum.entries.name) && /^\d+$/.test(CONFIG.forum.entries.comment));
+// Rows: [Timestamp, Name, Comment]
+function buildPosts(rows){
+  return rows.slice(1).map(r=>({ ts:parseDate(r[0]), name:String(r[1]||'').trim(), text:String(r[2]||'').trim() }))
+    .filter(p=>p.ts&&p.text).sort((a,b)=>b.ts-a.ts);
+}
+async function readForum(){
+  if(!CONFIG.forum.sheetTab) return null;
+  const url=`https://docs.google.com/spreadsheets/d/${CONFIG.sheetId}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(CONFIG.forum.sheetTab)}&tq=${encodeURIComponent('select A,B,C')}`;
+  try{ const r=await fetch(url,{cache:'no-store'}); if(r.ok){ const t=await r.text(); if(!/^\s*</.test(t)) return buildPosts(parseCsv(t)); } }catch(e){}
+  return null;
+}
+function renderPosts(posts){
+  const box=$('#posts');
+  if(!posts||!posts.length){ box.innerHTML='<p class="note">No posts yet.</p>'; return; }
+  box.innerHTML=posts.map(p=>`<div class="post"><div class="top"><b>${esc(p.name||'Anonymous')}</b><span class="note">${dstr(p.ts)}</span></div><p>${esc(p.text)}</p></div>`).join('');
+}
+let POSTS=[];
+async function renderForum(){
+  const names=CONFIG.formGolfers, pick=S.golfer&&names.includes(S.golfer)?S.golfer:'';
+  if(!$('#pName').options.length) $('#pName').innerHTML=`<option value="">Choose…</option>`+names.map(n=>`<option ${n===pick?'selected':''}>${esc(n)}</option>`).join('');
+  const on=forumReady(); $('#postBtn').disabled=!on; $('#forumOff').classList.toggle('hidden',on);
+  renderPosts(POSTS);
+  const got=await readForum(); if(got){ POSTS=got; renderPosts(POSTS); }
+}
+async function postComment(){
+  const name=$('#pName').value, text=$('#pText').value.trim(), m=$('#forumMsg');
+  if(!forumReady()) return;
+  if(!name||!text){ m.className='msg err'; m.textContent='Pick your name and write a comment.'; return; }
+  const p=new URLSearchParams(); p.append('entry.'+CONFIG.forum.entries.name,name); p.append('entry.'+CONFIG.forum.entries.comment,text);
+  const b=$('#postBtn'); b.disabled=true; b.textContent='Posting…';
+  try{
+    await fetch(CONFIG.forum.formAction,{method:'POST',mode:'no-cors',body:p});
+    POSTS=[{ts:new Date(),name,text},...POSTS]; renderPosts(POSTS);
+    $('#pText').value=''; m.className='msg'; m.textContent='Posted.';
+    S.golfer=name; save('ht.golfer',name);
+  }catch(err){ m.className='msg err'; m.textContent='Could not reach Google Forms. Check your connection and try again.'; }
+  b.disabled=false; b.textContent='Post';
+}
+
 // ----- Navigation -----
 function show(v){
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('hidden',s.id!=='v-'+v));
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.view===v));
-  if(v==='golfer') renderGolfer(); if(v==='add') renderAdd();
+  if(v==='golfer') renderGolfer(); if(v==='add') renderAdd(); if(v==='forum') renderForum();
   save('ht.view',v); window.scrollTo(0,0);
 }
 function renderAll(){ renderBoard(); renderFeed(); renderGolfer(); renderAdd(); }
@@ -461,7 +553,7 @@ $('#golferPick').onchange=e=>{ S.golfer=e.target.value; save('ht.golfer',S.golfe
 $('#fCourse').addEventListener('change',showTees); $('#fCourse').addEventListener('input',()=>{ if(courseFor($('#fCourse').value)) showTees(); updatePreview(); });
 ['#fGolfer','#fDate','#fHoles','#fRating','#fSlope','#fScore','#fAdj'].forEach(s=>$(s).addEventListener('input',updatePreview));
 $('#fGolfer').addEventListener('change',updatePreview);
-$('#submit').onclick=submit; $('#refresh').onclick=load;
+$('#submit').onclick=submit; $('#refresh').onclick=load; $('#postBtn').onclick=postComment;
 try{ const v=localStorage.getItem('ht.view'); if(v) show(v); }catch(e){}
 load();
 </script>
