@@ -75,6 +75,12 @@ label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
 .feed .top{display:flex;justify-content:space-between;gap:8px}
 .feed .sub{font-size:13px;color:var(--muted)}
 .feed q{display:block;margin-top:4px;font-style:italic}
+.hchamp{display:flex;align-items:center;gap:12px}
+.hchamp .tro{font-size:30px;line-height:1}
+.hchamp b{display:block;font-size:20px}
+.hchamp span{font-size:13px;color:var(--muted)}
+tr.hrow{cursor:pointer}
+tr.hdet td{font-size:13px;color:var(--muted);border-top:0;padding-top:0;text-align:left}
 .note{font-size:13px;color:var(--muted)}
 .msg{padding:12px;border-radius:10px;background:var(--chip);margin:0 0 12px;font-size:14px}
 .msg.err{background:#fde8e8;color:#7f1d1d}
@@ -196,6 +202,22 @@ details summary{cursor:pointer;color:var(--brand);font-weight:600;padding:6px 0}
   <section id="v-feed" class="view hidden">
     <div class="card feed"><h2>25 most recent rounds</h2><div id="feed"></div></div>
   </section>
+  <!-- HISTORY -->
+  <section id="v-history" class="view hidden">
+    <div class="seg" id="histSeg"><button data-v="all" class="on">All-time</button><button data-v="year">By year</button></div>
+    <div id="histAll">
+      <div class="card"><h2>Champions</h2><div id="hChamps"></div></div>
+      <div class="card"><h2>All-time points</h2><div style="overflow-x:auto"><table id="hPoints"></table></div>
+        <p class="note">Points each year: 10 for 1st, then 8, 6, 5, 4, 3, 2, and 1 for 8th or lower. Ties share the higher place.</p></div>
+    </div>
+    <div id="histYear" class="hidden">
+      <div class="chips" id="hYears" style="margin:0 0 12px"></div>
+      <div class="card"><div class="hchamp" id="hChamp"></div></div>
+      <div class="seg" id="hScoreSeg"><button data-v="net" class="on">Net</button><button data-v="gross">Gross</button></div>
+      <div class="card"><h2 id="hStandTitle">Final standings</h2><div style="overflow-x:auto"><table id="hStand"></table></div>
+        <p class="note" id="hCourses"></p></div>
+    </div>
+  </section>
 </main>
 
 <nav>
@@ -205,6 +227,7 @@ details summary{cursor:pointer;color:var(--brand);font-weight:600;padding:6px 0}
   <button data-view="feed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Feed</button>
   <button data-view="rules"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h4"/></svg>Rules</button>
   <button data-view="forum"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/></svg>Forum</button>
+  <button data-view="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M10 17h4"/></svg>History</button>
 </nav>
 
 <script>
@@ -547,11 +570,61 @@ async function postComment(){
   b.disabled=false; b.textContent='Post';
 }
 
+// ----- History (from the yearly Master Scorecard sheets) -----
+const HISTORY=[{"year":2026,"courses":["Deacon's Lodge","Cragun's Lehman 18","Classic"],"champ":"Kyle Nees","players":[["Kyle Nees",6.2,[89,87,84],[81,79,76]],["Robb Reimer",8.9,[103,89,101],[92,78,90]],["Lee Adamic",9.5,[99,93,96],[87,81,84]],["Seth Daggett",12.6,[97,94,101],[82,79,85]],["Brady Daggett",13.1,[97,92,101],[81,76,85]],["Matt Ritz",13.4,[96,99,103],[80,83,86]],["Shawn Mullery",15.9,[97,93,107],[77,74,87]],["Chris Dahl",17.3,[117,106,96],[96,85,74]]]},{"year":2025,"courses":["Wilderness","Legend","Wilderness"],"champ":"Brady Daggett","players":[["Justin Tveit",1.9,[79,79,78],[75,76,74]],["Kyle Nees",5,[80,85,84],[73,79,77]],["Robb Reimer",9.2,[92,86,92],[80,75,80]],["Lee Adamic",10.3,[96,81,86],[82,68,72]],["Matt Ritz",15,[101,93,88],[82,75,69]],["Shawn Mullery",15.8,[96,99,83],[76,80,63]],["Brady Daggett",16.1,[88,90,94],[67,71,73]],["Seth Daggett",16.9,[97,102,92],[75,82,70]]]},{"year":2024,"courses":["Legend","Quarry","Wilderness"],"champ":"Brady Daggett","players":[["Kyle Nees",3.7,[85,77,89],[80,72,83]],["Matt Ritz",10.2,[90,97,93],[77,84,79]],["Robb Reimer",10.8,[97,87,95],[84,73,81]],["Shawn Mullery",15,[100,105,96],[82,87,77]],["Andy Kalweit",16,[92,97,96],[73,77,75]],["Brady Daggett",16.2,[104,92,88],[84,72,67]],["Seth Daggett",16.3,[96,94,104],[76,74,83]],["Chris Dahl",18.9,[115,112,110],[92,89,86]],["Brian Gibson",22.8,[112,107,105],[85,79,76]]]},{"year":2022,"courses":["Legend","Quarry","Wilderness"],"champ":"Brady Daggett","players":[["Justin Tveit",3.4,[74,84,77],[69,79,72]],["Kyle Nees",6.3,[91,88,81],[83,80,72]],["Robb Reimer",9.7,[96,97,101],[84,85,88]],["Lee Adamic",10,[93,82,83],[81,69,70]],["Matt Ritz",11,[88,93,96],[75,79,81]],["Shawn Mullery",13.8,[91,103,97],[74,86,79]],["Brady Daggett",16.1,[85,92,96],[66,72,75]],["Seth Daggett",18.1,[101,106,103],[79,84,80]]]}];
+const H={ mode:'all', year:null, score:'net', open:null };
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const placeOf=(list,key)=>{ const out=[]; list.forEach((p,i)=>{ out.push(i>0&&key(p)===key(list[i-1])?out[i-1]:i+1); }); return out; };
+const ord=n=>n+(n%100>=11&&n%100<=13?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th'));
+function yearTable(y){
+  const ps=y.players.map(([name,hcp,gross,net])=>({name,hcp,gross,net,g:sum(gross),n:sum(net)})).sort((a,b)=>a.n-b.n||a.name.localeCompare(b.name));
+  const pl=placeOf(ps,p=>p.n); ps.forEach((p,i)=>p.place=pl[i]); return ps;
+}
+const PTS=[10,8,6,5,4,3,2];
+function renderHistory(){
+  $('#histAll').classList.toggle('hidden',H.mode!=='all'); $('#histYear').classList.toggle('hidden',H.mode!=='year');
+  document.querySelectorAll('#histSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===H.mode));
+  const years=[...HISTORY].sort((a,b)=>b.year-a.year);
+  if(H.mode==='all'){
+    $('#hChamps').innerHTML=years.map(y=>`<div class="row"><div class="rank" style="width:42px">${y.year}</div><div class="name"><b>${esc(yearTable(y)[0].name)}</b><span>${esc([...new Set(y.courses)].join(', '))}</span></div><button class="chip" data-y="${y.year}">Standings</button></div>`).join('');
+    document.querySelectorAll('#hChamps .chip').forEach(b=>b.onclick=()=>{ H.mode='year'; H.year=+b.dataset.y; H.open=null; renderHistory(); window.scrollTo(0,0); });
+    const tot=new Map();
+    for(const y of HISTORY){ for(const p of yearTable(y)){
+      const t=tot.get(p.name)||{name:p.name,pts:0,wins:0,top3:0,yrs:0,fin:0};
+      t.pts+=PTS[p.place-1]||1; t.wins+=p.place===1?1:0; t.top3+=p.place<=3?1:0; t.yrs++; t.fin+=p.place; tot.set(p.name,t);
+    }}
+    const rows=[...tot.values()].sort((a,b)=>b.pts-a.pts||b.wins-a.wins||a.fin/a.yrs-b.fin/b.yrs);
+    const rk=placeOf(rows,r=>r.pts);
+    $('#hPoints').innerHTML='<tr><th></th><th style="text-align:left">Golfer</th><th>Pts</th><th>Wins</th><th>Top 3</th><th>Years</th><th>Avg</th></tr>'+
+      rows.map((r,i)=>`<tr><td>${rk[i]}</td><td class="c">${esc(r.name)}</td><td><b>${r.pts}</b></td><td>${r.wins||''}</td><td>${r.top3||''}</td><td>${r.yrs}</td><td>${(r.fin/r.yrs).toFixed(1)}</td></tr>`).join('');
+    return;
+  }
+  if(!H.year) H.year=years[0].year;
+  $('#hYears').innerHTML=years.map(y=>`<button class="chip${y.year===H.year?' on':''}" data-y="${y.year}">${y.year}</button>`).join('');
+  document.querySelectorAll('#hYears .chip').forEach(b=>b.onclick=()=>{ H.year=+b.dataset.y; H.open=null; renderHistory(); });
+  document.querySelectorAll('#hScoreSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===H.score));
+  const y=HISTORY.find(x=>x.year===H.year), ps=yearTable(y), w=ps[0];
+  $('#hChamp').innerHTML=`<div class="tro">🏆</div><div><span>${y.year} Grand Champion</span><b>${esc(w.name)}</b><span>Net ${w.n}, ${ps[1]&&ps[1].n>w.n?(ps[1].n-w.n)+' ahead of '+esc(ps[1].name):'tied for the lead'}</span></div>`;
+  const net=H.score==='net', list=net?ps:[...ps].sort((a,b)=>a.g-b.g||a.name.localeCompare(b.name)), pl=net?ps.map(p=>p.place):placeOf(list,p=>p.g);
+  $('#hStandTitle').textContent=net?'Final standings, net':'Gross scores';
+  const head=y.courses.map((c,i)=>`<th title="${esc(c)}">R${i+1}</th>`).join('');
+  $('#hStand').innerHTML=`<tr><th></th><th style="text-align:left">Golfer</th>${head}<th>Total</th><th>Hcp</th></tr>`+list.map((p,i)=>{
+    const r=net?p.net:p.gross, t=net?p.n:p.g, open=H.open===p.name;
+    let det='';
+    if(open){ const parts=y.courses.map((c,k)=>{ const ld=ps.map(q=>({name:q.name,v:sum((net?q.net:q.gross).slice(0,k+1))})).sort((a,b)=>a.v-b.v); const pk=placeOf(ld,q=>q.v); const me=ld.findIndex(q=>q.name===p.name); return `After R${k+1} (${esc(c)}): ${ord(pk[me])}, ${ld[me].v}`; }); det=`<tr class="hdet"><td></td><td colspan="${y.courses.length+3}">${parts.join('<br>')}</td></tr>`; }
+    return `<tr class="hrow" data-n="${esc(p.name)}"><td>${pl[i]}</td><td class="c">${i===0&&net?'<b>':''}${esc(p.name)}${i===0&&net?'</b>':''}</td>${r.map(v=>`<td>${v}</td>`).join('')}<td><b>${t}</b></td><td>${p.hcp}</td></tr>`+det;
+  }).join('');
+  document.querySelectorAll('#hStand tr.hrow').forEach(tr=>tr.onclick=()=>{ H.open=H.open===tr.dataset.n?null:tr.dataset.n; renderHistory(); });
+  $('#hCourses').textContent=y.courses.map((c,i)=>`R${i+1} ${c}`).join(' · ')+'. Tap a name for where they stood after each round.';
+}
+document.querySelectorAll('#histSeg button').forEach(b=>b.onclick=()=>{ H.mode=b.dataset.v; renderHistory(); });
+document.querySelectorAll('#hScoreSeg button').forEach(b=>b.onclick=()=>{ H.score=b.dataset.v; H.open=null; renderHistory(); });
+
 // ----- Navigation -----
 function show(v){
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('hidden',s.id!=='v-'+v));
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.view===v));
-  if(v==='golfer') renderGolfer(); if(v==='add') renderAdd(); if(v==='forum') renderForum();
+  if(v==='golfer') renderGolfer(); if(v==='add') renderAdd(); if(v==='forum') renderForum(); if(v==='history') renderHistory();
   save('ht.view',v); window.scrollTo(0,0);
 }
 function renderAll(){ renderBoard(); renderFeed(); renderGolfer(); renderAdd(); }
