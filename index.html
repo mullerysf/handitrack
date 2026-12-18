@@ -207,8 +207,8 @@ details summary{cursor:pointer;color:var(--brand);font-weight:600;padding:6px 0}
     <div class="seg" id="histSeg"><button data-v="all" class="on">All-time</button><button data-v="year">By year</button></div>
     <div id="histAll">
       <div class="card"><h2>Champions</h2><div id="hChamps"></div></div>
-      <div class="card"><h2>All-time points</h2><div style="overflow-x:auto"><table id="hPoints"></table></div>
-        <p class="note">Points each year: 10 for 1st, then 8, 6, 5, 4, 3, 2, and 1 for 8th or lower. Ties share the higher place.</p></div>
+      <div class="card"><h2>All-time board</h2><div style="overflow-x:auto"><table id="hPoints"></table></div>
+        <p class="note">Ranked by average points per year, for golfers with at least 5 years. Points each year: 10 for 1st, then 8, 6, 5, 4, 3, 2, and 1 for 8th or lower. Ties share the higher place.</p></div>
     </div>
     <div id="histYear" class="hidden">
       <div class="chips" id="hYears" style="margin:0 0 12px"></div>
@@ -594,10 +594,13 @@ function renderHistory(){
       const t=tot.get(p.name)||{name:p.name,pts:0,wins:0,top3:0,yrs:0,fin:0};
       t.pts+=PTS[p.place-1]||1; t.wins+=p.place===1?1:0; t.top3+=p.place<=3?1:0; t.yrs++; t.fin+=p.place; tot.set(p.name,t);
     }}
-    const rows=[...tot.values()].sort((a,b)=>b.pts-a.pts||b.wins-a.wins||a.fin/a.yrs-b.fin/b.yrs);
-    const rk=placeOf(rows,r=>r.pts);
-    $('#hPoints').innerHTML='<tr><th></th><th style="text-align:left">Golfer</th><th>Pts</th><th>Wins</th><th>Top 3</th><th>Years</th><th>Avg</th></tr>'+
-      rows.map((r,i)=>`<tr><td>${rk[i]}</td><td class="c">${esc(r.name)}</td><td><b>${r.pts}</b></td><td>${r.wins||''}</td><td>${r.top3||''}</td><td>${r.yrs}</td><td>${(r.fin/r.yrs).toFixed(1)}</td></tr>`).join('');
+    const MIN=5, all=[...tot.values()].map(r=>({...r,avg:r.pts/r.yrs}));
+    const by=(a,b)=>b.avg-a.avg||b.wins-a.wins||a.fin/a.yrs-b.fin/b.yrs;
+    const rows=all.filter(r=>r.yrs>=MIN).sort(by), few=all.filter(r=>r.yrs<MIN).sort(by);
+    const rk=placeOf(rows,r=>r.avg.toFixed(2));
+    const line=(r,k)=>`<tr${k===''?' style="color:var(--muted)"':''}><td>${k}</td><td class="c">${esc(r.name)}</td><td><b>${r.avg.toFixed(1)}</b></td><td>${r.wins||''}</td><td>${r.top3||''}</td><td>${r.yrs}</td><td>${(r.fin/r.yrs).toFixed(1)}</td></tr>`;
+    $('#hPoints').innerHTML='<tr><th></th><th style="text-align:left">Golfer</th><th>Avg pts</th><th>Wins</th><th>Top 3</th><th>Years</th><th>Avg fin</th></tr>'+
+      rows.map((r,i)=>line(r,rk[i])).join('')+(few.length?`<tr><td></td><td colspan="6" style="text-align:left;font-size:12px;color:var(--muted);padding-top:12px">Fewer than ${MIN} years</td></tr>`+few.map(r=>line(r,'')).join(''):'');
     return;
   }
   if(!H.year) H.year=years[0].year;
