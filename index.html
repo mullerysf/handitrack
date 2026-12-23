@@ -52,8 +52,16 @@ td{padding:7px 4px;border-top:1px solid var(--line);text-align:right}
 th:first-child,td:first-child{text-align:left}
 td.c{max-width:130px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
 tr.used td{font-weight:600}
-td.hcp{font-weight:700;color:var(--brand)}
-@media (max-width:420px){ #gTable{font-size:13px} #gTable td.c{max-width:84px} #gTable th,#gTable td{padding-left:3px;padding-right:3px} }
+#gTable{table-layout:fixed}
+#gTable th,#gTable td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:3px;padding-right:3px}
+#gTable th:first-child,#gTable td:first-child{text-align:center;padding-left:0;padding-right:0}
+#gTable td.c{max-width:none}
+#gTable tr.used td{font-weight:400;background:var(--chip)}
+#gTable .note{font-size:11px}
+#gTable .rk{display:inline-block;min-width:17px;height:17px;line-height:17px;border-radius:99px;background:var(--brand);color:#fff;font-size:11px;font-weight:700;text-align:center}
+#gTable .arw{font-size:10px;margin-right:2px;vertical-align:1px}
+#gTable tr td.hcp{font-weight:700}
+@media (max-width:440px){ #gTable{font-size:13px} }
 .badge{display:inline-block;font-size:11px;padding:1px 6px;border-radius:99px;background:var(--brand);color:#fff}
 .big{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}
 .big .n{font-size:52px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
@@ -130,7 +138,7 @@ details summary{cursor:pointer;color:var(--brand);font-weight:600;padding:6px 0}
       <p class="note" id="gChartNote"></p>
     </div>
     <div class="card"><h2>Last 20 rounds</h2><div style="overflow-x:auto"><table id="gTable"></table></div>
-      <p class="note">Bold rows are the ones counting toward the index. Hcp is the handicap right after that round.</p></div>
+      <p class="note" id="gTableNote"></p></div>
     <div class="card"><details><summary id="olderSum">Older rounds</summary><div style="overflow-x:auto"><table id="gOlder"></table></div></details></div>
   </section>
 
@@ -418,10 +426,16 @@ function renderGolfer(){
   drawChart(hist);
   // last 20 table
   const last=rs.slice(0,20);
+  // small arrow before the handicap: red ▲ went up, green ▼ went down, nothing if unchanged
   const act=(i)=>{ const a=h.history[i]?.index, b=h.history[i+1]?.index; if(a==null||b==null) return ''; const d=a-b;
-    return Math.abs(d)<0.05?'<span class="flat">▬</span>':`<span class="${d>0?'up':'down'}">${d>0?'▲':'▼'}${fmt(Math.abs(d))}</span>`; };
-  $('#gTable').innerHTML = `<tr><th>Date</th><th style="text-align:left">Course</th><th>Score</th><th>Diff</th><th>Chg</th><th>Hcp</th></tr>` +
-    last.map((r,i)=>`<tr class="${h.used.has(r)?'used':''}"><td>${dstr(r.date)}</td><td class="c">${esc(r.course)}${r.holes!==18?` (${r.holes})`:''}</td><td>${r.score}${r.adj!==r.score?`<span class="note">/${r.adj}</span>`:''}</td><td>${fmt(r.diff)}${h.used.has(r)?' <span class="badge">✓</span>':''}</td><td>${act(i)}</td><td class="hcp">${fmt(h.history[i]?.index)}</td></tr>`).join('');
+    return Math.abs(d)<0.05?'':`<span class="arw ${d>0?'up':'down'}" title="${d>0?'Up':'Down'} ${fmt(Math.abs(d))}">${d>0?'▲':'▼'}</span>`; };
+  // rank the differentials that count, 1 = best (lowest)
+  const rank=new Map([...h.used].sort((a,b)=>a.diff-b.diff).map((r,k)=>[r,k+1]));
+  $('#gTable').innerHTML = `<colgroup><col style="width:21px"><col style="width:66px"><col><col style="width:55px"><col style="width:37px"><col style="width:48px"></colgroup>` +
+    `<tr><th title="Rank among the differentials that count">#</th><th style="text-align:left">Date</th><th style="text-align:left">Course</th><th>Score</th><th>Diff</th><th>Hcp</th></tr>` +
+    last.map((r,i)=>`<tr class="${rank.has(r)?'used':''}"><td>${rank.has(r)?`<span class="rk">${rank.get(r)}</span>`:''}</td><td style="text-align:left">${dstr(r.date)}</td><td class="c">${esc(r.course)}${r.holes!==18?` (${r.holes})`:''}</td><td>${r.score}${r.adj!==r.score?`<span class="note">/${r.adj}</span>`:''}</td><td>${fmt(r.diff)}</td><td class="hcp">${act(i)}${fmt(h.history[i]?.index)}</td></tr>`).join('');
+  const nUse=rank.size, nLast=last.filter(r=>r.diff>-20).length;
+  $('#gTableNote').textContent = nUse ? `Numbered rows are the best ${nUse} differentials of the last ${nLast}, ranked 1 (best) to ${nUse}. Their average is the index. Hcp is the handicap right after that round; the arrow shows if that round moved it up or down.` : '';
   const older=rs.slice(20);
   $('#olderSum').textContent=`Older rounds (${older.length})`;
   $('#gOlder').innerHTML = `<tr><th>Date</th><th style="text-align:left">Course</th><th>Score</th><th>Diff</th></tr>` +
